@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🥭 Elemental Fruit Clicker - คลิกผลไม้แฟนตาซี</title>
+    <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        /* CSS ธีมป่า/สวนผลไม้แฟนตาซี */
+        body {
+            font-family: 'Kanit', sans-serif;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 50%, #2a6f44 100%); 
+            color: #fff;
+            margin: 0;
+            user-select: none; 
+            overflow: hidden;
+        }
+        
+        /* Container หลักสำหรับจัดเรียง Game Area และ Sidebar */
+        #main-container {
+            display: flex;
+            gap: 40px; 
+            align-items: flex-start;
+        }
+
+        /* Game Area (ซ้ายมือ) */
+        #game-area {
+            background-color: rgba(25, 25, 25, 0.85); 
+            padding: 35px 60px;
+            border-radius: 25px;
+            box-shadow: 0 0 40px rgba(255, 255, 0, 0.4); 
+            text-align: center;
+            border: 4px solid #ffd700;
+        }
+
+        h1 {
+            color: #fff;
+            margin-bottom: 5px;
+            text-shadow: 0 0 10px #f9a825;
+        }
+
+        #score-display {
+            font-size: 3.5em; 
+            font-weight: bold;
+            color: #ffe066; 
+            text-shadow: 0 0 10px rgba(255, 255, 0, 0.8);
+            margin-bottom: 30px;
+        }
+
+        #fruit-container {
+            position: relative;
+            display: inline-block;
+            cursor: pointer;
+            transition: transform 0.1s ease-out; 
+            border-radius: 50%;
+            padding: 20px; 
+            background-color: rgba(255, 255, 255, 0.1); 
+        }
+
+        #fruit-container:hover { transform: scale(1.08); }
+        #fruit-container:active { transform: scale(0.9); box-shadow: 0 0 20px #fff inset; }
+
+        #fruit-icon {
+            font-size: 12em; 
+            transition: all 0.5s ease;
+            filter: drop-shadow(6px 6px 12px rgba(0, 0, 0, 0.6));
+        }
+        
+        /* CSS สำหรับ Sidebar (ขวามือ) */
+        #upgrade-list-sidebar {
+            background-color: rgba(0, 0, 0, 0.7);
+            padding: 25px;
+            border-radius: 15px;
+            box-shadow: 0 0 30px rgba(0, 255, 255, 0.3); /* เงาสีฟ้าคริสตัล */
+            width: 300px;
+            text-align: left;
+        }
+
+        #upgrade-list-sidebar h2 {
+            text-align: center;
+            color: #00ffff;
+            text-shadow: 0 0 5px #00ffff;
+            margin-top: 0;
+            margin-bottom: 20px;
+            border-bottom: 1px solid rgba(0, 255, 255, 0.3);
+            padding-bottom: 10px;
+        }
+
+        #upgrade-list {
+            list-style: none;
+            padding: 0;
+        }
+
+        #upgrade-list li {
+            display: flex;
+            align-items: center;
+            padding: 10px 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        /* สไตล์ไอคอนผลไม้ในรายการ */
+        .fruit-icon-list {
+            font-size: 2.2em; /* ขนาดกำลังดี */
+            margin-right: 15px;
+            transition: all 0.5s ease;
+            filter: drop-shadow(2px 2px 5px rgba(0, 0, 0, 0.5));
+            min-width: 40px;
+            text-align: center;
+        }
+        
+        .fruit-info {
+            flex-grow: 1;
+        }
+
+        .fruit-name {
+            font-weight: 700;
+            font-size: 1.1em;
+            color: #ccc;
+        }
+
+        .goal-text {
+            font-size: 0.9em;
+            color: #999;
+        }
+
+        /* สถานะ Locked (ยังไม่ปลดล็อก) */
+        .locked-item .fruit-icon-list {
+            /* ทำให้เป็นสีดำ (Grayscale) และมืดลง */
+            filter: grayscale(100%) brightness(20%) drop-shadow(2px 2px 5px rgba(0, 0, 0, 0.8)); 
+            opacity: 0.7;
+        }
+        
+        .locked-item .fruit-name {
+            color: #444; /* ชื่อเป็นสีเทาเข้ม อ่านยากแต่ยังเห็น */
+            text-shadow: 0 0 1px #000;
+        }
+
+        /* สถานะ Unlocked (ปลดล็อกแล้ว) */
+        .unlocked-item .fruit-icon-list {
+            filter: none; /* คืนค่าสี */
+            opacity: 1;
+        }
+        
+        .unlocked-item .fruit-name {
+            color: #00ffff; /* ชื่อเรืองแสง */
+        }
+        
+        /* --- CSS สำหรับ Main Fruit Styles (เหมือนเดิม/ปรับปรุง) --- */
+        
+        .level-1 { color: #707070; filter: drop-shadow(0 0 10px #707070); }
+        .level-2 { color: #3cb371; font-size: 12.5em !important; filter: drop-shadow(0 0 15px #3cb371); }
+        .level-3 { color: #e91e63; font-size: 13em !important; filter: drop-shadow(0 0 20px #e91e63); animation: pulse 1.5s infinite alternate; }
+        .level-4 { color: #8e24aa; font-size: 13.5em !important; text-shadow: 0 0 25px #8e24aa; filter: drop-shadow(0 0 25px #8e24aa); }
+        .level-5 { color: #ffd700; font-size: 14em !important; text-shadow: 0 0 30px #ffd700, 0 0 40px #fff; filter: drop-shadow(0 0 30px #ffd700); animation: goldGlow 1s infinite alternate; }
+        .level-6 { color: #e0ffff; font-size: 14.5em !important; text-shadow: 0 0 40px #e0ffff, 0 0 50px #fff; filter: drop-shadow(0 0 35px #e0ffff); }
+        .level-7 { font-size: 15em !important; filter: drop-shadow(0 0 40px #ff00ff); animation: rgbGlow 1.5s infinite alternate, hueRotate 1s linear infinite; }
+
+        @keyframes pulse { from { transform: scale(1); opacity: 0.9; } to { transform: scale(1.05); opacity: 1; } }
+        @keyframes goldGlow { from { text-shadow: 0 0 10px #ffd700; } to { text-shadow: 0 0 25px #fffb00; } }
+        @keyframes rgbGlow { 0% { text-shadow: 0 0 20px #ff0000, 0 0 40px #00ff00; } 50% { text-shadow: 0 0 20px #00ff00, 0 0 40px #0000ff; } 100% { text-shadow: 0 0 20px #0000ff, 0 0 40px #ff0000; } }
+        @keyframes hueRotate { from { filter: drop-shadow(0 0 40px #ff00ff) hue-rotate(0deg); } to { filter: drop-shadow(0 0 40px #ff00ff) hue-rotate(360deg); } }
+
+        #level-info {
+            margin-top: 25px;
+            font-size: 1.6em;
+            color: #fff;
+            font-weight: 700;
+            background-color: #f9a825; 
+            padding: 8px 20px;
+            border-radius: 15px;
+            border: 3px solid #fff;
+        }
+
+        /* เอฟเฟกต์คะแนนลอย */
+        .click-effect {
+            position: absolute;
+            font-size: 2em; 
+            color: #ffcc00; 
+            font-weight: bold;
+            opacity: 1;
+            animation: floatup 1s ease-out forwards;
+            pointer-events: none;
+            z-index: 100;
+            text-shadow: 1px 1px 3px #000;
+        }
+
+        @keyframes floatup {
+            0% { transform: translateY(0); opacity: 1; }
+            100% { transform: translateY(-70px); opacity: 0; }
+        }
+
+    </style>
+</head>
+<body>
+    
+    <div id="main-container">
+        
+        <div id="game-area">
+            <h1>🥭 Elemental Fruit Clicker </h1>
+            <p>คลิกเพื่อเก็บเกี่ยวผลไม้แฟนตาซี! (เป้าหมายถัดไป: <span id="next-goal">500</span> คลิก)</p>
+
+            <div id="score-display">คะแนน: 0</div>
+            
+            <div id="fruit-container">
+                <span id="fruit-icon" class="level-1" role="img" aria-label="Iron Banana">🍌</span>
+            </div>
+            
+            <div id="level-info">ระดับ: 1 - กล้วยเหล็ก</div>
+        </div>
+        
+        <div id="upgrade-list-sidebar">
+            <h2>รายการอัพเกรดผลไม้ 🌟</h2>
+            <ul id="upgrade-list">
+                </ul>
+        </div>
+        
+    </div>
+
+    <script>
+        // ตัวแปรสำหรับเก็บสถานะเกม
+        let score = 0;
+        let level = 1;
+        
+        // คะแนนที่ต้องถึงเพื่ออัพเกรดระดับถัดไป
+        const levelGoals = {
+            1: 0,
+            2: 500,     
+            3: 1500,    
+            4: 3500,    
+            5: 6000,    
+            6: 10000,   
+            7: 20000    
+        };
+
+        // ข้อมูลระดับผลไม้
+        const levelData = {
+            1: { icon: '🍌', desc: 'กล้วยเหล็ก (Iron)' },
+            2: { icon: '🥭', desc: 'มะม่วงมรกต (Emerald)' },
+            3: { icon: '🍍', desc: 'สับปะรดทับทิม (Ruby)' },
+            4: { icon: '🍇', desc: 'องุ่นพลังงาน (Amethyst)' },
+            5: { icon: '🍓', desc: 'สตรอเบอร์รี่ทองคำ (Gold)' },
+            6: { icon: '🥥', desc: 'มะพร้าวเพชร (Diamond)' },
+            7: { icon: '🌈', desc: 'ผลไม้ RGB (Legendary)' }
+        };
+
+        // DOM Elements
+        const scoreDisplay = document.getElementById('score-display');
+        const fruitContainer = document.getElementById('fruit-container');
+        const fruitIcon = document.getElementById('fruit-icon');
+        const levelInfo = document.getElementById('level-info');
+        const nextGoalDisplay = document.getElementById('next-goal');
+        const upgradeListElement = document.getElementById('upgrade-list');
+
+
+        // ฟังก์ชันสร้างเอฟเฟกต์คะแนนลอย (เหมือนเดิม)
+        function createClickEffect(x, y) {
+            const effect = document.createElement('div');
+            effect.textContent = '+1';
+            effect.classList.add('click-effect');
+            
+            effect.style.left = `${x}px`;
+            effect.style.top = `${y}px`;
+            
+            document.body.appendChild(effect);
+            
+            effect.addEventListener('animationend', () => {
+                effect.remove();
+            });
+        }
+        
+        // **[ฟังก์ชันใหม่]** สร้างและอัพเดทรายการอัพเกรด
+        function updateUpgradeList() {
+            // ล้างรายการเดิมก่อน
+            upgradeListElement.innerHTML = '';
+            
+            // วนลูปสร้างรายการ 7 ระดับ
+            for (let i = 1; i <= 7; i++) {
+                const data = levelData[i];
+                const goal = levelGoals[i];
+                const isUnlocked = score >= goal;
+                
+                const listItem = document.createElement('li');
+                listItem.classList.add(isUnlocked ? 'unlocked-item' : 'locked-item');
+                
+                let goalText = '';
+                if (i > 1 && !isUnlocked) {
+                    goalText = ` (ต้องการ ${goal.toLocaleString()} คลิก)`;
+                } else if (i === 7 && isUnlocked) {
+                    goalText = ` (ปลดล็อกสูงสุดแล้ว!)`;
+                } else if (i > 1 && isUnlocked) {
+                    goalText = ` (ปลดล็อกที่ ${goal.toLocaleString()} คลิก)`;
+                }
+
+                listItem.innerHTML = `
+                    <span class="fruit-icon-list ${'level-'+i}">${data.icon}</span>
+                    <div class="fruit-info">
+                        <span class="fruit-name">Lv. ${i}: ${data.desc}</span><br>
+                        <span class="goal-text">${goalText}</span>
+                    </div>
+                `;
+                
+                upgradeListElement.appendChild(listItem);
+            }
+        }
+
+        // ฟังก์ชันหลักเมื่อมีการคลิก
+        function clickFruit(event) {
+            score++; 
+            scoreDisplay.textContent = `คะแนน: ${score.toLocaleString()}`; // แสดงคะแนนมีคอมม่า
+            
+            createClickEffect(event.clientX, event.clientY);
+            
+            checkLevelUpgrade();
+            updateUpgradeList(); // อัพเดทรายการทุกครั้งที่คลิกเพื่อดูความคืบหน้า
+        }
+
+        // ฟังก์ชันตรวจสอบและอัพเกรดระดับ
+        function checkLevelUpgrade() {
+            let newLevel = level;
+
+            // ตรวจสอบจากระดับสูงสุดลงมา
+            if (score >= levelGoals[7] && level < 7) { newLevel = 7; } 
+            else if (score >= levelGoals[6] && level < 6) { newLevel = 6; } 
+            else if (score >= levelGoals[5] && level < 5) { newLevel = 5; } 
+            else if (score >= levelGoals[4] && level < 4) { newLevel = 4; } 
+            else if (score >= levelGoals[3] && level < 3) { newLevel = 3; } 
+            else if (score >= levelGoals[2] && level < 2) { newLevel = 2; }
+            
+            if (newLevel !== level) {
+                level = newLevel;
+                updateFruitAppearance();
+                alert(`✨ เยี่ยม! ผลไม้ของคุณอัพเกรดเป็นระดับ ${level} - ${levelData[level].desc} แล้ว! ✨`);
+            }
+            
+            updateNextGoalDisplay();
+        }
+
+        // ฟังก์ชันอัพเดตรูปลักษณ์ผลไม้ตามระดับ
+        function updateFruitAppearance() {
+            fruitIcon.className = ''; 
+            fruitIcon.classList.add(`level-${level}`);
+            
+            const data = levelData[level];
+            fruitIcon.textContent = data.icon;
+            levelInfo.textContent = `ระดับ: ${level} - ${data.desc}`;
+        }
+        
+        // ฟังก์ชันอัพเดทเป้าหมายถัดไป
+        function updateNextGoalDisplay() {
+            let nextGoal = 0;
+            if (level === 1) nextGoal = levelGoals[2];
+            else if (level === 2) nextGoal = levelGoals[3];
+            else if (level === 3) nextGoal = levelGoals[4];
+            else if (level === 4) nextGoal = levelGoals[5];
+            else if (level === 5) nextGoal = levelGoals[6];
+            else if (level === 6) nextGoal = levelGoals[7];
+            else nextGoal = 'สูงสุดแล้ว';
+
+            nextGoalDisplay.textContent = nextGoal.toLocaleString();
+        }
+
+
+        // ตั้งค่าเริ่มต้น
+        updateNextGoalDisplay();
+        updateFruitAppearance(); 
+        updateUpgradeList(); // *ต้องเรียกครั้งแรก* เพื่อแสดงรายการเมื่อโหลดเกม
+        
+        // ผูกฟังก์ชันเข้ากับเหตุการณ์คลิก
+        fruitContainer.addEventListener('click', clickFruit);
+
+    </script>
+</body>
+</html>
